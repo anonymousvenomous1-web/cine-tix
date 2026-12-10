@@ -1,4 +1,3 @@
-import { Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, hashPassword } from "@/lib/auth";
 import { errorResponse, jsonResponse, optionsResponse } from "@/lib/cors";
@@ -13,7 +12,7 @@ export async function GET(request: Request) {
     if (!authUser) {
       return errorResponse("Authorization bearer token required.", 401);
     }
-    if (authUser.role !== Role.ADMIN) {
+    if (authUser.role !== "ADMIN") {
       return errorResponse("Admin role required.", 403);
     }
 
@@ -25,7 +24,6 @@ export async function GET(request: Request) {
         email: true,
         role: true,
         created_at: true,
-        updated_at: true,
       },
     });
 
@@ -42,7 +40,7 @@ export async function POST(request: Request) {
     if (!authUser) {
       return errorResponse("Authorization bearer token required.", 401);
     }
-    if (authUser.role !== Role.ADMIN) {
+    if (authUser.role !== "ADMIN") {
       return errorResponse("Admin role required.", 403);
     }
 
@@ -52,7 +50,9 @@ export async function POST(request: Request) {
       typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
     const roleInput =
-      typeof body?.role === "string" ? body.role.trim().toUpperCase() : "CASHIER";
+      typeof body?.role === "string"
+        ? body.role.trim().toUpperCase()
+        : "CASHIER";
 
     if (!name || !email || !password) {
       return errorResponse("name, email, and password are required.", 400);
@@ -67,13 +67,13 @@ export async function POST(request: Request) {
       return errorResponse("A user with this email already exists.", 409);
     }
 
-    const password_hash = await hashPassword(password);
+    const hashedPassword = await hashPassword(password);
     const user = await prisma.user.create({
       data: {
         name,
         email,
-        password_hash,
-        role: roleInput as Role,
+        password: hashedPassword,
+        role: roleInput,
       },
       select: {
         id: true,

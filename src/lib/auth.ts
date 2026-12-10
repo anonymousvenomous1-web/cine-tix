@@ -1,12 +1,13 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import type { Role } from "@prisma/client";
+
+export type UserRole = "ADMIN" | "CASHIER" | "CUSTOMER";
 
 export interface AuthTokenPayload {
   sub: string;
   email: string;
   name: string;
-  role: Role;
+  role: string;
 }
 
 function getJwtSecret(): Uint8Array {
@@ -21,9 +22,12 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(
   password: string,
-  hash: string
+  storedPassword: string
 ): Promise<boolean> {
-  return bcrypt.compare(password, hash);
+  if (storedPassword.startsWith("$2")) {
+    return bcrypt.compare(password, storedPassword);
+  }
+  return password === storedPassword;
 }
 
 export async function signToken(payload: AuthTokenPayload): Promise<string> {
@@ -51,7 +55,7 @@ export async function verifyToken(
       sub: String(payload.sub),
       email: String(payload.email),
       name: String(payload.name ?? ""),
-      role: payload.role as Role,
+      role: String(payload.role),
     };
   } catch {
     return null;

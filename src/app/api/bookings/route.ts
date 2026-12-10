@@ -61,22 +61,34 @@ export async function GET(request: Request) {
             },
           },
         },
-        user: {
-          select: { id: true, name: true, email: true },
-        },
-        cashier: {
-          select: { id: true, name: true, email: true },
-        },
       },
     });
 
-    const paidBookings = bookings.filter((b) => b.payment_status === "PAID");
-    const totalRevenue = paidBookings.reduce((s, b) => s + b.total_amount, 0);
-    const totalTickets = paidBookings.reduce((s, b) => s + b.seats.length, 0);
+    const formatted = bookings.map((b) => ({
+      ...b,
+      total_amount: Number(b.total_amount ?? 0),
+      qr_code: `CINETIX|${b.booking_code}|${b.showtime_id ?? ""}|${b.seats.join(",")}`,
+      showtime: b.showtime
+        ? {
+            ...b.showtime,
+            movie: {
+              ...b.showtime.movie,
+              ticket_price: Number(b.showtime.movie.ticket_price ?? 50000),
+            },
+          }
+        : null,
+    }));
 
-    const byPaymentMethod = paidBookings.reduce<Record<string, number>>(
+    const activeBookings = formatted.filter((b) => b.status !== "CANCELLED");
+    const totalRevenue = activeBookings.reduce(
+      (s, b) => s + b.total_amount,
+      0
+    );
+    const totalTickets = activeBookings.reduce((s, b) => s + b.seats.length, 0);
+
+    const byPaymentMethod = activeBookings.reduce<Record<string, number>>(
       (acc, b) => {
-        const key = b.payment_method.toUpperCase();
+        const key = (b.payment_method ?? "QRIS").toUpperCase();
         acc[key] = (acc[key] ?? 0) + b.total_amount;
         return acc;
       },
@@ -84,9 +96,9 @@ export async function GET(request: Request) {
     );
 
     return jsonResponse({
-      bookings,
+      bookings: formatted,
       summary: {
-        booking_count: bookings.length,
+        booking_count: formatted.length,
         total_tickets: totalTickets,
         total_revenue: Number(totalRevenue.toFixed(2)),
         by_payment_method: byPaymentMethod,
@@ -101,15 +113,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const {
-      user_id,
-      cashier_id,
-      showtime_id,
-      seats,
-      total_amount,
-      payment_method,
-      source,
-    } = body ?? {};
+    const { user_id, showtime_id, seats, total_amount, payment_method, source } =
+      body ?? {};
 
     if (!showtime_id || !Array.isArray(seats) || seats.length === 0) {
       return errorResponse(
@@ -148,16 +153,25 @@ export async function POST(request: Request) {
           throw new NotFoundError("Showtime not found.");
         }
 
-        const existingPaid = await tx.booking.findMany({
-          where: {
-            showtime_id: showtime.id,
-            payment_status: "PAID",
-          },
-          select: { seats: true },
-        });
+        const [existingOccupied, existingBookings] = await Promise.all([
+          tx.occupied_seats.findMany({
+            where: { showtime_id: showtime.id },
+            select: { seat_code: true },
+          }),
+          tx.booking.findMany({
+            where: {
+              showtime_id: showtime.id,
+              NOT: { status: "CANCELLED" },
+            },
+            select: { seats: true },
+          }),
+        ]);
 
         const occupied = new Set<string>();
-        for (const b of existingPaid) {
+        for (const row of existingOccupied) {
+          occupied.add(row.seat_code.toUpperCase());
+        }
+        for (const b of existingBookings) {
           for (const seat of b.seats) {
             occupied.add(seat.toUpperCase());
           }
@@ -178,70 +192,82 @@ export async function POST(request: Request) {
           bookingCode = `CTX-${crypto.randomInt(10000, 99999)}`;
         }
 
+        const unitPrice = Number(showtime.movie.ticket_price ?? 50000);
         const computedTotal =
           total_amount != null
             ? Number(total_amount)
-            : Number(
-                (showtime.movie.ticket_price * normalizedSeats.length).toFixed(2)
-              );
+            : Number((unitPrice * normalizedSeats.length).toFixed(2));
 
-        const qrCodeString = `CINETIX|${bookingCode}|${showtime.id}|${normalizedSeats.join(",")}`;
+        // Lock seats in occupied_seats table
+        await tx.occupied_seats.createMany({
+          data: normalizedSeats.map((seat_code) => ({
+            showtime_id: showtime.id,
+            seat_code,
+          })),
+        });
 
+        const startTime = showtime.start_time;
         const booking = await tx.booking.create({
           data: {
             booking_code: bookingCode,
             user_id: user_id ? String(user_id) : null,
-            cashier_id: cashier_id ? String(cashier_id) : null,
             showtime_id: showtime.id,
+            movie_title: showtime.movie.title,
+            poster_url: showtime.movie.poster_url,
+            studio: showtime.studio_name ?? "Studio 1 - IMAX Laser",
+            showtime_date: startTime.toISOString().slice(0, 10),
+            showtime_time: startTime.toTimeString().slice(0, 5),
             seats: normalizedSeats,
             total_amount: computedTotal,
+            status: "CONFIRMED",
             payment_method: method,
-            payment_status: "PAID",
             source: bookingSource,
-            qr_code: qrCodeString,
-          },
-          include: {
-            showtime: {
-              include: {
-                movie: {
-                  select: {
-                    id: true,
-                    title: true,
-                    genre: true,
-                    duration_mins: true,
-                    rating: true,
-                    ticket_price: true,
-                  },
-                },
-              },
-            },
           },
         });
 
-        return booking;
+        const totalCapacity = showtime.total_seats ?? 60;
+        const newOccupiedCount = occupied.size + normalizedSeats.length;
+        await tx.showtime.update({
+          where: { id: showtime.id },
+          data: {
+            occupied_seats_count: newOccupiedCount,
+            available_seats: Math.max(0, totalCapacity - newOccupiedCount),
+          },
+        });
+
+        return { booking, showtime };
       },
       {
         isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
       }
     );
 
+    const qrCodeString = `CINETIX|${result.booking.booking_code}|${result.showtime.id}|${result.booking.seats.join(",")}`;
+
     return jsonResponse(
       {
-        booking: result,
-        qr_code: result.qr_code,
+        booking: {
+          ...result.booking,
+          total_amount: Number(result.booking.total_amount ?? 0),
+          qr_code: qrCodeString,
+        },
+        qr_code: qrCodeString,
         receipt: {
-          booking_code: result.booking_code,
-          movie_title: result.showtime.movie.title,
-          studio_name: result.showtime.studio_name,
+          booking_code: result.booking.booking_code,
+          movie_title: result.booking.movie_title,
+          studio_name:
+            result.booking.studio ??
+            result.showtime.studio_name ??
+            "Studio 1 - IMAX Laser",
           start_time: result.showtime.start_time,
-          seats: result.seats,
-          ticket_count: result.seats.length,
-          total_amount: result.total_amount,
-          payment_method: result.payment_method,
-          payment_status: result.payment_status,
-          source: result.source,
-          issued_at: result.created_at,
-          qr_code: result.qr_code,
+          seats: result.booking.seats,
+          ticket_count: result.booking.seats.length,
+          total_amount: Number(result.booking.total_amount ?? 0),
+          payment_method: result.booking.payment_method ?? method,
+          payment_status: result.booking.status ?? "CONFIRMED",
+          source: result.booking.source ?? bookingSource,
+          issued_at: result.booking.created_at,
+          qr_code: qrCodeString,
         },
       },
       201

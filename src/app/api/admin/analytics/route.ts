@@ -7,8 +7,10 @@ export async function OPTIONS() {
 
 export async function GET() {
   try {
-    const paidBookings = await prisma.booking.findMany({
-      where: { payment_status: "PAID" },
+    const activeBookings = await prisma.booking.findMany({
+      where: {
+        NOT: { status: "CANCELLED" },
+      },
       select: {
         total_amount: true,
         seats: true,
@@ -18,8 +20,11 @@ export async function GET() {
       },
     });
 
-    const totalRevenue = paidBookings.reduce((s, b) => s + b.total_amount, 0);
-    const totalTicketsSold = paidBookings.reduce(
+    const totalRevenue = activeBookings.reduce(
+      (s, b) => s + Number(b.total_amount ?? 0),
+      0
+    );
+    const totalTicketsSold = activeBookings.reduce(
       (s, b) => s + b.seats.length,
       0
     );
@@ -33,28 +38,28 @@ export async function GET() {
     const sourceBreakdown: Record<string, { count: number; amount: number }> =
       {};
 
-    for (const b of paidBookings) {
-      const method = b.payment_method.toUpperCase();
+    for (const b of activeBookings) {
+      const amount = Number(b.total_amount ?? 0);
+      const method = (b.payment_method ?? "QRIS").toUpperCase();
       if (method === "CASH") {
         paymentBreakdown.CASH.count += 1;
-        paymentBreakdown.CASH.amount += b.total_amount;
+        paymentBreakdown.CASH.amount += amount;
       } else if (method === "QRIS") {
         paymentBreakdown.QRIS.count += 1;
-        paymentBreakdown.QRIS.amount += b.total_amount;
+        paymentBreakdown.QRIS.amount += amount;
       } else {
         paymentBreakdown.OTHER.count += 1;
-        paymentBreakdown.OTHER.amount += b.total_amount;
+        paymentBreakdown.OTHER.amount += amount;
       }
 
-      const src = b.source.toUpperCase();
+      const src = (b.source ?? "ANDROID").toUpperCase();
       if (!sourceBreakdown[src]) {
         sourceBreakdown[src] = { count: 0, amount: 0 };
       }
       sourceBreakdown[src].count += 1;
-      sourceBreakdown[src].amount += b.total_amount;
+      sourceBreakdown[src].amount += amount;
     }
 
-    // Build 7-day daily revenue array (oldest -> today)
     const today = new Date();
     const dailyMap = new Map<
       string,
@@ -69,11 +74,13 @@ export async function GET() {
       dailyMap.set(isoDate, { date: isoDate, label, revenue: 0, tickets: 0 });
     }
 
-    for (const b of paidBookings) {
+    for (const b of activeBookings) {
       const isoDate = b.created_at.toISOString().slice(0, 10);
       const entry = dailyMap.get(isoDate);
       if (entry) {
-        entry.revenue = Number((entry.revenue + b.total_amount).toFixed(2));
+        entry.revenue = Number(
+          (entry.revenue + Number(b.total_amount ?? 0)).toFixed(2)
+        );
         entry.tickets += b.seats.length;
       }
     }
@@ -81,7 +88,7 @@ export async function GET() {
     return jsonResponse({
       total_revenue: Number(totalRevenue.toFixed(2)),
       total_tickets_sold: totalTicketsSold,
-      total_bookings: paidBookings.length,
+      total_bookings: activeBookings.length,
       payment_breakdown: {
         CASH: {
           count: paymentBreakdown.CASH.count,

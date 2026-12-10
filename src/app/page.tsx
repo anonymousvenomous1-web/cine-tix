@@ -16,9 +16,8 @@ async function loadInitialCinemaData(): Promise<{
         showtimes: {
           orderBy: { start_time: "asc" },
           include: {
-            bookings: {
-              where: { payment_status: "PAID" },
-              select: { seats: true },
+            occupied_seats: {
+              select: { seat_code: true },
             },
           },
         },
@@ -27,38 +26,42 @@ async function loadInitialCinemaData(): Promise<{
 
     const formatted: MovieDTO[] = movies.map((movie) => {
       const showtimes = movie.showtimes.map((st) => {
-        const occupied = st.bookings.reduce(
-          (sum, b) => sum + b.seats.length,
-          0
+        const total = st.total_seats ?? 60;
+        const occupied = Math.max(
+          st.occupied_seats_count ?? 0,
+          st.occupied_seats.length
         );
         return {
           id: st.id,
           movie_id: st.movie_id,
-          studio_name: st.studio_name,
+          studio_name: st.studio_name ?? "Studio 1 - IMAX Laser",
           start_time: st.start_time.toISOString(),
-          total_seats: st.total_seats,
+          total_seats: total,
           occupied_seats_count: occupied,
-          available_seats: Math.max(0, st.total_seats - occupied),
+          available_seats: Math.max(0, total - occupied),
         };
       });
 
-      const totalSeats = showtimes.reduce((s, st) => s + st.total_seats, 0);
-      const availableSeats = showtimes.reduce(
-        (s, st) => s + st.available_seats,
-        0
-      );
+      const totalSeats =
+        showtimes.length > 0
+          ? showtimes.reduce((s, st) => s + st.total_seats, 0)
+          : (movie.total_seats ?? 0);
+      const availableSeats =
+        showtimes.length > 0
+          ? showtimes.reduce((s, st) => s + st.available_seats, 0)
+          : (movie.available_seats ?? 0);
 
       return {
         id: movie.id,
         title: movie.title,
-        synopsis: movie.synopsis,
-        genre: movie.genre,
-        duration_mins: movie.duration_mins,
-        rating: movie.rating,
-        poster_url: movie.poster_url,
-        banner_url: movie.banner_url,
-        ticket_price: movie.ticket_price,
-        is_now_showing: movie.is_now_showing,
+        synopsis: movie.synopsis ?? "",
+        genre: movie.genre ?? "Action / Drama",
+        duration_mins: movie.duration_mins ?? 120,
+        rating: movie.rating ?? "PG-13",
+        poster_url: movie.poster_url ?? "/posters/dune-orbital.svg",
+        banner_url: movie.banner_url ?? "/banners/dune-orbital-banner.svg",
+        ticket_price: Number(movie.ticket_price ?? 50000),
+        is_now_showing: movie.is_now_showing ?? true,
         available_seats: availableSeats,
         total_seats: totalSeats,
         showtimes,

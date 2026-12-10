@@ -8,79 +8,80 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-enum Role {
-  ADMIN
-  CASHIER
-  CUSTOMER
-}
-
 model User {
-  id               String    @id @default(cuid())
-  name             String
-  email            String    @unique
-  password_hash    String
-  role             Role      @default(CUSTOMER)
-  created_at       DateTime  @default(now())
-  updated_at       DateTime  @updatedAt
-  customerBookings Booking[] @relation("CustomerBookings")
-  cashierBookings  Booking[] @relation("CashierBookings")
+  id         String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name       String
+  email      String   @unique
+  password   String
+  role       String   @default("CUSTOMER")
+  created_at DateTime @default(now()) @db.Timestamptz(6)
 
   @@map("users")
 }
 
 model Movie {
-  id             String     @id @default(cuid())
-  title          String
-  synopsis       String
-  genre          String
-  duration_mins  Int
-  rating         String     @default("PG-13")
-  poster_url     String
-  banner_url     String
-  ticket_price   Float
-  is_now_showing Boolean    @default(true)
-  created_at     DateTime   @default(now())
-  updated_at     DateTime   @updatedAt
-  showtimes      Showtime[]
+  id              String     @id @default(dbgenerated("(gen_random_uuid())::text"))
+  title           String
+  synopsis        String?
+  genre           String?    @default("Action / Drama")
+  duration_mins   Int?       @default(120)
+  rating          String?    @default("PG-13")
+  poster_url      String?
+  banner_url      String?
+  ticket_price    Decimal?   @default(50000) @db.Decimal(10, 2)
+  is_now_showing  Boolean?   @default(true)
+  available_seats Int?       @default(180)
+  total_seats     Int?       @default(180)
+  created_at      DateTime   @default(now()) @db.Timestamptz(6)
+  showtimes       Showtime[]
 
   @@map("movies")
 }
 
 model Showtime {
-  id          String    @id @default(cuid())
-  movie_id    String
-  movie       Movie     @relation(fields: [movie_id], references: [id], onDelete: Cascade)
-  studio_name String
-  start_time  DateTime
-  total_seats Int       @default(60)
-  created_at  DateTime  @default(now())
-  updated_at  DateTime  @updatedAt
-  bookings    Booking[]
+  id                   String           @id @default(dbgenerated("(gen_random_uuid())::text"))
+  movie_id             String
+  studio_name          String?          @default("Studio 1 - IMAX Laser")
+  start_time           DateTime         @default(now()) @db.Timestamptz(6)
+  total_seats          Int?             @default(60)
+  occupied_seats_count Int?             @default(0)
+  available_seats      Int?             @default(60)
+  created_at           DateTime         @default(now()) @db.Timestamptz(6)
+  bookings             Booking[]
+  occupied_seats       occupied_seats[]
+  movie                Movie            @relation(fields: [movie_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
-  @@index([movie_id])
-  @@index([start_time])
   @@map("showtimes")
 }
 
 model Booking {
-  id             String   @id @default(cuid())
-  booking_code   String   @unique
+  id             String    @id @default(dbgenerated("(gen_random_uuid())::text"))
+  booking_code   String    @unique @default(dbgenerated("('CTX-'::text || upper(SUBSTRING((gen_random_uuid())::text FROM 1 FOR 6)))"))
   user_id        String?
-  user           User?    @relation("CustomerBookings", fields: [user_id], references: [id], onDelete: SetNull)
-  cashier_id     String?
-  cashier        User?    @relation("CashierBookings", fields: [cashier_id], references: [id], onDelete: SetNull)
-  showtime_id    String
-  showtime       Showtime @relation(fields: [showtime_id], references: [id], onDelete: Cascade)
-  seats          String[]
-  total_amount   Float
-  payment_method String
-  payment_status String   @default("PAID")
-  source         String   @default("WEB")
-  qr_code        String
-  created_at     DateTime @default(now())
+  showtime_id    String?
+  movie_title    String
+  poster_url     String?
+  studio         String?
+  showtime_date  String?
+  showtime_time  String?
+  seats          String[]  @default([])
+  total_amount   Decimal?  @default(0) @db.Decimal(10, 2)
+  status         String?   @default("CONFIRMED")
+  payment_method String?   @default("QRIS")
+  source         String?   @default("ANDROID")
+  created_at     DateTime  @default(now()) @db.Timestamptz(6)
+  showtime       Showtime? @relation(fields: [showtime_id], references: [id], onUpdate: NoAction)
 
-  @@index([showtime_id, payment_status])
-  @@index([user_id])
-  @@index([created_at])
   @@map("bookings")
+}
+
+/// This model contains row level security and requires additional setup for migrations.
+model occupied_seats {
+  id          String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  showtime_id String
+  seat_code   String
+  created_at  DateTime @default(now()) @db.Timestamptz(6)
+  showtimes   Showtime @relation(fields: [showtime_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([showtime_id, seat_code], map: "unique_showtime_seat")
 }

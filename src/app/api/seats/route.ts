@@ -29,30 +29,40 @@ export async function GET(request: Request) {
       return errorResponse("Showtime not found.", 404);
     }
 
-    const paidBookings = await prisma.booking.findMany({
-      where: {
-        showtime_id: showtimeId,
-        payment_status: "PAID",
-      },
-      select: { seats: true },
-    });
+    const [occupiedRows, confirmedBookings] = await Promise.all([
+      prisma.occupied_seats.findMany({
+        where: { showtime_id: showtimeId },
+        select: { seat_code: true },
+      }),
+      prisma.booking.findMany({
+        where: {
+          showtime_id: showtimeId,
+          NOT: { status: "CANCELLED" },
+        },
+        select: { seats: true },
+      }),
+    ]);
 
     const occupiedSet = new Set<string>();
-    for (const booking of paidBookings) {
+    for (const row of occupiedRows) {
+      occupiedSet.add(row.seat_code.toUpperCase());
+    }
+    for (const booking of confirmedBookings) {
       for (const seat of booking.seats) {
         occupiedSet.add(seat.toUpperCase());
       }
     }
 
     const occupied_seats = Array.from(occupiedSet).sort();
+    const totalSeats = showtime.total_seats ?? 60;
 
     return jsonResponse({
       showtime_id: showtime.id,
-      studio_name: showtime.studio_name,
+      studio_name: showtime.studio_name ?? "Studio 1 - IMAX Laser",
       start_time: showtime.start_time,
-      total_seats: showtime.total_seats,
+      total_seats: totalSeats,
       occupied_seats,
-      available_count: Math.max(0, showtime.total_seats - occupied_seats.length),
+      available_count: Math.max(0, totalSeats - occupied_seats.length),
     });
   } catch (error) {
     console.error("GET /api/seats error:", error);

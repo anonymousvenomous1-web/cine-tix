@@ -9,7 +9,8 @@ export async function OPTIONS() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const email =
+      typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const password = typeof body?.password === "string" ? body.password : "";
 
     if (!email || !password) {
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
       return errorResponse("Invalid email or password.", 401);
     }
 
-    const valid = await verifyPassword(password, user.password_hash);
+    const valid = await verifyPassword(password, user.password);
     if (!valid) {
       return errorResponse("Invalid email or password.", 401);
     }

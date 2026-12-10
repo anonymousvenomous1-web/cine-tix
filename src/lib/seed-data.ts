@@ -1,4 +1,3 @@
-import { Role } from "@prisma/client";
 import { prisma } from "./prisma";
 import { hashPassword } from "./auth";
 
@@ -11,34 +10,34 @@ export async function runSeed() {
 
   const admin = await prisma.user.upsert({
     where: { email: "admin@cinetix.io" },
-    update: { name: "Alex Mercer (Admin)", role: Role.ADMIN },
+    update: { name: "Alex Mercer (Admin)", role: "ADMIN" },
     create: {
       name: "Alex Mercer (Admin)",
       email: "admin@cinetix.io",
-      password_hash: adminHash,
-      role: Role.ADMIN,
+      password: adminHash,
+      role: "ADMIN",
     },
   });
 
   const cashier = await prisma.user.upsert({
     where: { email: "cashier@cinetix.io" },
-    update: { name: "Maya Lin (Box Office)", role: Role.CASHIER },
+    update: { name: "Maya Lin (Box Office)", role: "CASHIER" },
     create: {
       name: "Maya Lin (Box Office)",
       email: "cashier@cinetix.io",
-      password_hash: cashierHash,
-      role: Role.CASHIER,
+      password: cashierHash,
+      role: "CASHIER",
     },
   });
 
   const customer = await prisma.user.upsert({
     where: { email: "customer@cinetix.io" },
-    update: { name: "Jordan Vance", role: Role.CUSTOMER },
+    update: { name: "Jordan Vance", role: "CUSTOMER" },
     create: {
       name: "Jordan Vance",
       email: "customer@cinetix.io",
-      password_hash: customerHash,
-      role: Role.CUSTOMER,
+      password: customerHash,
+      role: "CUSTOMER",
     },
   });
 
@@ -63,6 +62,8 @@ export async function runSeed() {
       banner_url: "/banners/dune-orbital-banner.svg",
       ticket_price: 75000,
       is_now_showing: true,
+      available_seats: 180,
+      total_seats: 180,
     },
     {
       title: "NOCTURNE IN TOKYO",
@@ -75,6 +76,8 @@ export async function runSeed() {
       banner_url: "/banners/nocturne-tokyo-banner.svg",
       ticket_price: 55000,
       is_now_showing: true,
+      available_seats: 180,
+      total_seats: 180,
     },
     {
       title: "VELOCITY ZERO",
@@ -87,6 +90,8 @@ export async function runSeed() {
       banner_url: "/banners/velocity-zero-banner.svg",
       ticket_price: 60000,
       is_now_showing: true,
+      available_seats: 180,
+      total_seats: 180,
     },
     {
       title: "THE GLASS ORCHESTRA",
@@ -99,6 +104,8 @@ export async function runSeed() {
       banner_url: "/banners/glass-orchestra-banner.svg",
       ticket_price: 50000,
       is_now_showing: true,
+      available_seats: 180,
+      total_seats: 180,
     },
     {
       title: "SOLARIS ECLIPSE",
@@ -111,6 +118,8 @@ export async function runSeed() {
       banner_url: "/banners/solaris-eclipse-banner.svg",
       ticket_price: 65000,
       is_now_showing: false,
+      available_seats: 0,
+      total_seats: 0,
     },
   ];
 
@@ -152,13 +161,14 @@ export async function runSeed() {
           studio_name: studios[(i + hIdx) % studios.length],
           start_time: startTime,
           total_seats: 60,
+          occupied_seats_count: 0,
+          available_seats: 60,
         },
       });
       createdShowtimes.push({ showtime, movie });
     }
   }
 
-  // Seed 7 days of realistic bookings for analytics & live seat occupancy
   const sampleBookings = [
     {
       idx: 0,
@@ -196,42 +206,6 @@ export async function runSeed() {
       code: "CTX-83912",
       useCustomer: false,
     },
-    {
-      idx: 9,
-      seats: ["A1", "A2"],
-      method: "QRIS",
-      source: "WEB",
-      daysAgo: 3,
-      code: "CTX-83401",
-      useCustomer: true,
-    },
-    {
-      idx: 1,
-      seats: ["C7", "C8"],
-      method: "CASH",
-      source: "POS_WPF",
-      daysAgo: 4,
-      code: "CTX-82890",
-      useCustomer: false,
-    },
-    {
-      idx: 4,
-      seats: ["F4", "F5", "F6"],
-      method: "QRIS",
-      source: "ANDROID",
-      daysAgo: 5,
-      code: "CTX-82114",
-      useCustomer: true,
-    },
-    {
-      idx: 7,
-      seats: ["D2", "D3"],
-      method: "CASH",
-      source: "POS_WPF",
-      daysAgo: 6,
-      code: "CTX-81772",
-      useCustomer: false,
-    },
   ];
 
   for (const item of sampleBookings) {
@@ -239,26 +213,55 @@ export async function runSeed() {
     const createdAt = new Date(now);
     createdAt.setDate(createdAt.getDate() - item.daysAgo);
 
+    const stTime = target.showtime.start_time;
     await prisma.booking.create({
       data: {
         booking_code: item.code,
         user_id: item.useCustomer ? customer.id : null,
-        cashier_id: item.source === "POS_WPF" ? cashier.id : null,
         showtime_id: target.showtime.id,
+        movie_title: target.movie.title,
+        poster_url: target.movie.poster_url,
+        studio: target.showtime.studio_name,
+        showtime_date: stTime.toISOString().slice(0, 10),
+        showtime_time: stTime.toTimeString().slice(0, 5),
         seats: item.seats,
-        total_amount: target.movie.ticket_price * item.seats.length,
+        total_amount: Number(target.movie.ticket_price ?? 50000) * item.seats.length,
+        status: "CONFIRMED",
         payment_method: item.method,
-        payment_status: "PAID",
         source: item.source,
-        qr_code: `CINETIX|${item.code}|${target.showtime.id}|${item.seats.join(",")}`,
         created_at: createdAt,
+      },
+    });
+
+    for (const seat of item.seats) {
+      await prisma.occupied_seats.upsert({
+        where: {
+          showtime_id_seat_code: {
+            showtime_id: target.showtime.id,
+            seat_code: seat,
+          },
+        },
+        update: {},
+        create: {
+          showtime_id: target.showtime.id,
+          seat_code: seat,
+        },
+      });
+    }
+
+    await prisma.showtime.update({
+      where: { id: target.showtime.id },
+      data: {
+        occupied_seats_count: { increment: item.seats.length },
+        available_seats: { decrement: item.seats.length },
       },
     });
   }
 
   return {
     seeded: true,
-    message: "Cine-Tix database initialized with users, movies, showtimes, and bookings.",
+    message:
+      "Cine-Tix database initialized with users, movies, showtimes, and bookings.",
     users: [admin.email, cashier.email, customer.email],
     moviesCount: createdMovies.length,
     showtimesCount: createdShowtimes.length,

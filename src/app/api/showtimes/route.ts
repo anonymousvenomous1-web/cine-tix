@@ -25,27 +25,30 @@ export async function GET(request: Request) {
             poster_url: true,
           },
         },
-        bookings: {
-          where: { payment_status: "PAID" },
-          select: { seats: true },
+        occupied_seats: {
+          select: { seat_code: true },
         },
       },
     });
 
     const formatted = showtimes.map((st) => {
-      const occupiedCount = st.bookings.reduce(
-        (sum, b) => sum + b.seats.length,
-        0
+      const total = st.total_seats ?? 60;
+      const occupiedCount = Math.max(
+        st.occupied_seats_count ?? 0,
+        st.occupied_seats.length
       );
       return {
         id: st.id,
         movie_id: st.movie_id,
-        studio_name: st.studio_name,
+        studio_name: st.studio_name ?? "Studio 1 - IMAX Laser",
         start_time: st.start_time,
-        total_seats: st.total_seats,
+        total_seats: total,
         occupied_seats_count: occupiedCount,
-        available_seats: Math.max(0, st.total_seats - occupiedCount),
-        movie: st.movie,
+        available_seats: Math.max(0, total - occupiedCount),
+        movie: {
+          ...st.movie,
+          ticket_price: Number(st.movie.ticket_price ?? 50000),
+        },
       };
     });
 
@@ -80,12 +83,15 @@ export async function POST(request: Request) {
       return errorResponse("Invalid start_time ISO timestamp.", 400);
     }
 
+    const seatsCount = total_seats ? Number(total_seats) : 60;
     const showtime = await prisma.showtime.create({
       data: {
         movie_id: String(movie_id),
         studio_name: String(studio_name).trim(),
         start_time: parsedDate,
-        total_seats: total_seats ? Number(total_seats) : 60,
+        total_seats: seatsCount,
+        occupied_seats_count: 0,
+        available_seats: seatsCount,
       },
       include: {
         movie: {
@@ -98,7 +104,18 @@ export async function POST(request: Request) {
       },
     });
 
-    return jsonResponse({ showtime }, 201);
+    return jsonResponse(
+      {
+        showtime: {
+          ...showtime,
+          movie: {
+            ...showtime.movie,
+            ticket_price: Number(showtime.movie.ticket_price ?? 50000),
+          },
+        },
+      },
+      201
+    );
   } catch (error) {
     console.error("POST /api/showtimes error:", error);
     return errorResponse("Failed to create showtime.", 500);
