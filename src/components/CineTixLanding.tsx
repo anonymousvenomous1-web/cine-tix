@@ -78,7 +78,11 @@ export function CineTixLanding({
       const res = await fetch("/api/seed", { method: "POST" });
       const data = await res.json();
       if (!res.ok) {
-        setSeedMessage(data.error || "Failed to seed database.");
+        setSeedMessage(
+          data.details
+            ? `${data.error} (${data.details})`
+            : data.error || "Failed to seed database."
+        );
       } else {
         setSeedMessage(data.message || "Database seeded successfully.");
         await refreshMovies();

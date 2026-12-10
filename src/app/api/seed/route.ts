@@ -5,6 +5,11 @@ export async function OPTIONS() {
   return optionsResponse();
 }
 
+function sanitizeError(err: unknown): string {
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.replace(/postgres(ql)?:\/\/[^\s"']+/gi, "[REDACTED_DB_URL]");
+}
+
 async function handleSeed() {
   try {
     const result = await runSeed();
@@ -13,7 +18,8 @@ async function handleSeed() {
     console.error("Seed error:", error);
     return errorResponse(
       "Failed to seed database. Ensure DATABASE_URL is configured and migrations/schema are pushed.",
-      500
+      500,
+      sanitizeError(error)
     );
   }
 }
