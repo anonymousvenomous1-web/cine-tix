@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Cine-Tix — Omnichannel Cinema Ticketing & Box Office Cloud
 
-## Getting Started
+Cine-Tix is a Next.js 16 (App Router), TypeScript, Tailwind CSS, and PostgreSQL (Prisma ORM) web application and CORS-enabled REST API backend connecting **Android Mobile (Java)**, **Windows Box Office POS (WPF C#)**, and **Web Cloud**.
 
-First, run the development server:
+## Quick Start
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. **Configure environment variables**
+   Copy `.env.example` to `.env` and set your PostgreSQL / Supabase connection strings:
+   ```env
+   DATABASE_URL="postgresql://..."
+   DIRECT_URL="postgresql://..."
+   JWT_SECRET="your-secure-random-secret"
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. **Push Prisma schema & seed database**
+   ```bash
+   npx prisma db push
+   npm run db:seed
+   ```
+   Or trigger `POST /api/seed` after deployment.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. **Run locally**
+   ```bash
+   npm run dev
+   ```
 
-## Learn More
+## Default Seeded Accounts
 
-To learn more about Next.js, take a look at the following resources:
+| Role | Email | Password |
+|---|---|---|
+| `ADMIN` | `admin@cinetix.io` | `admin123` |
+| `CASHIER` | `cashier@cinetix.io` | `cashier123` |
+| `CUSTOMER` | `customer@cinetix.io` | `customer123` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## REST API Endpoints (CORS Enabled)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `GET /api/health` — Service & PostgreSQL connection check
+- `POST /api/seed` — Initialize default users, movies, showtimes, and sample bookings
+- `POST /api/auth/login` — Authenticate `{ email, password }` → `{ token, user }`
+- `GET /api/movies`, `POST /api/movies` — List/create movies
+- `GET /api/movies/[id]`, `PUT /api/movies/[id]`, `DELETE /api/movies/[id]` — Movie detail/update/delete
+- `GET /api/showtimes?movieId=...`, `POST /api/showtimes` — Manage schedules & studios
+- `GET /api/seats?showtimeId=...` — Occupied `PAID` seat codes for a showtime
+- `POST /api/bookings` — Serializable transactional seat booking + `CTX-XXXXX` receipt & QR string
+- `GET /api/bookings?userId=...` / `?date=YYYY-MM-DD` — Customer history or daily cashier statement
+- `GET /api/admin/analytics` — Total revenue, tickets sold, Cash vs QRIS breakdown, 7-day daily revenue
+- `GET /api/users`, `POST /api/users` — Admin-only user management (`Bearer` JWT required)
 
-## Deploy on Vercel
+## Deploying to Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push this repository to GitHub.
+2. Import the project in Vercel and set `DATABASE_URL`, `DIRECT_URL`, and `JWT_SECRET`.
+3. Vercel automatically runs `npm run build` (`prisma generate && next build`).
+4. Run `npx prisma db push` against your production database, then visit `/api/seed` once.
+# cine-tix
