@@ -161,14 +161,14 @@ export function CineTixLanding({
 
             {/* Primary CTAs */}
             <div className="flex flex-wrap items-center gap-3.5 pt-2">
-              <button
-                type="button"
-                onClick={() => setDownloadModal("android")}
+              <a
+                href="/cinetix.apk"
+                download="cinetix.apk"
                 className="inline-flex items-center gap-2.5 rounded-xl bg-[#E50914] px-6 py-3.5 text-sm font-bold text-white shadow-[0_0_32px_rgba(229,9,20,0.45)] hover:bg-[#f6121d] hover:shadow-[0_0_40px_rgba(229,9,20,0.65)] transition-all"
               >
                 <Smartphone className="h-4 w-4" />
-                Get Android App (Play Store)
-              </button>
+                Get Android App (APK)
+              </a>
 
               <button
                 type="button"
@@ -407,14 +407,14 @@ export function CineTixLanding({
               </ul>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setDownloadModal("android")}
+            <a
+              href="/cinetix.apk"
+              download="cinetix.apk"
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#E50914] px-4 py-3 text-sm font-bold text-white hover:bg-[#f6121d] transition-colors"
             >
               <Download className="h-4 w-4" />
-              Get Android App (Play Store)
-            </button>
+              Get Android App (APK)
+            </a>
           </div>
 
           {/* Card 2: Windows WPF POS */}
@@ -621,21 +621,26 @@ export function CineTixLanding({
               >
                 Close
               </button>
-              <a
-                href={
-                  downloadModal === "android"
-                    ? "https://play.google.com/store"
-                    : "https://github.com"
-                }
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#E50914] px-4 py-2 text-xs font-bold text-white hover:bg-[#f6121d]"
-              >
-                <ExternalLinkIcon />
-                {downloadModal === "android"
-                  ? "Open Play Store"
-                  : "Open Release Page"}
-              </a>
+              {downloadModal === "android" ? (
+                <a
+                  href="/cinetix.apk"
+                  download="cinetix.apk"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#E50914] px-4 py-2 text-xs font-bold text-white hover:bg-[#f6121d]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Download cinetix.apk
+                </a>
+              ) : (
+                <a
+                  href="https://github.com"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#E50914] px-4 py-2 text-xs font-bold text-white hover:bg-[#f6121d]"
+                >
+                  <ExternalLinkIcon />
+                  Open Release Page
+                </a>
+              )}
             </div>
           </div>
         </div>
