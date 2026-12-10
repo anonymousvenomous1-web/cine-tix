@@ -21,6 +21,7 @@ import {
   Ticket,
 } from "lucide-react";
 import type { MovieDTO } from "@/types/cinema";
+import { formatIDR } from "@/lib/format";
 import { Navbar } from "./Navbar";
 import { SeatMapModal } from "./SeatMapModal";
 
@@ -153,7 +154,7 @@ export function CineTixLanding({
                   {featured.available_seats} seats available today
                 </span>
                 <span className="font-bold text-white">
-                  ${featured.ticket_price.toFixed(2)}
+                  {formatIDR(featured.ticket_price)}
                 </span>
               </div>
             )}
@@ -332,7 +333,7 @@ export function CineTixLanding({
                             : "Schedule TBA"}
                         </span>
                         <span className="font-bold text-white">
-                          ${movie.ticket_price.toFixed(2)}
+                          {formatIDR(movie.ticket_price)}
                         </span>
                       </div>
 

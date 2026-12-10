@@ -61,7 +61,7 @@ export async function runSeed() {
       rating: "PG-13",
       poster_url: "/posters/dune-orbital.svg",
       banner_url: "/banners/dune-orbital-banner.svg",
-      ticket_price: 14.5,
+      ticket_price: 75000,
       is_now_showing: true,
     },
     {
@@ -73,7 +73,7 @@ export async function runSeed() {
       rating: "R",
       poster_url: "/posters/nocturne-tokyo.svg",
       banner_url: "/banners/nocturne-tokyo-banner.svg",
-      ticket_price: 12.5,
+      ticket_price: 55000,
       is_now_showing: true,
     },
     {
@@ -85,7 +85,7 @@ export async function runSeed() {
       rating: "PG-13",
       poster_url: "/posters/velocity-zero.svg",
       banner_url: "/banners/velocity-zero-banner.svg",
-      ticket_price: 13.0,
+      ticket_price: 60000,
       is_now_showing: true,
     },
     {
@@ -97,7 +97,7 @@ export async function runSeed() {
       rating: "PG",
       poster_url: "/posters/glass-orchestra.svg",
       banner_url: "/banners/glass-orchestra-banner.svg",
-      ticket_price: 11.5,
+      ticket_price: 50000,
       is_now_showing: true,
     },
     {
@@ -109,7 +109,7 @@ export async function runSeed() {
       rating: "PG-13",
       poster_url: "/posters/solaris-eclipse.svg",
       banner_url: "/banners/solaris-eclipse-banner.svg",
-      ticket_price: 14.0,
+      ticket_price: 65000,
       is_now_showing: false,
     },
   ];

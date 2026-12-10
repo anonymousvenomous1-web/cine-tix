@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import type { BookingReceiptDTO, MovieDTO, ShowtimeDTO } from "@/types/cinema";
+import { formatIDR } from "@/lib/format";
 
 interface SeatMapModalProps {
   movie: MovieDTO | null;
@@ -144,7 +145,7 @@ export function SeatMapModal({ movie, onClose, onBooked }: SeatMapModalProps) {
             </div>
             <h3 className="mt-1 text-xl font-bold text-white">{movie.title}</h3>
             <p className="text-xs text-[#A3A3A3] mt-0.5">
-              {movie.genre} • {movie.duration_mins} mins • ${movie.ticket_price.toFixed(2)} / seat
+              {movie.genre} • {movie.duration_mins} mins • {formatIDR(movie.ticket_price)} / seat
             </p>
           </div>
           <button
@@ -303,7 +304,7 @@ export function SeatMapModal({ movie, onClose, onBooked }: SeatMapModalProps) {
                     <div>
                       <span className="text-[#A3A3A3] block">Total Paid</span>
                       <span className="font-bold text-white">
-                        ${receipt.total_amount.toFixed(2)}
+                        {formatIDR(receipt.total_amount)}
                       </span>
                     </div>
                     <div>
@@ -359,7 +360,7 @@ export function SeatMapModal({ movie, onClose, onBooked }: SeatMapModalProps) {
                         {selectedSeats.length} seat(s) selected
                       </span>
                       <span className="text-base font-extrabold text-white">
-                        ${(selectedSeats.length * movie.ticket_price).toFixed(2)}
+                        {formatIDR(selectedSeats.length * movie.ticket_price)}
                       </span>
                     </div>
                     <button
