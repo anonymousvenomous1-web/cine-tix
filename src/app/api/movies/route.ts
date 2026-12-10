@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/admin-auth";
 import { errorResponse, jsonResponse, optionsResponse } from "@/lib/cors";
 
 export async function OPTIONS() {
@@ -86,6 +87,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const {
@@ -100,16 +104,21 @@ export async function POST(request: Request) {
       is_now_showing,
     } = body ?? {};
 
-    if (!title || ticket_price == null) {
+    const normalizedTitle = typeof title === "string" ? title.trim() : "";
+    const normalizedPrice = Number(ticket_price);
+    if (!normalizedTitle || ticket_price == null) {
       return errorResponse(
         "Missing required fields: title and ticket_price.",
         400
       );
     }
+    if (!Number.isFinite(normalizedPrice) || normalizedPrice < 0) {
+      return errorResponse("ticket_price must be a non-negative number.", 400);
+    }
 
     const movie = await prisma.movie.create({
       data: {
-        title: String(title).trim(),
+        title: normalizedTitle,
         synopsis: synopsis ? String(synopsis).trim() : "",
         genre: genre ? String(genre).trim() : "Action / Drama",
         duration_mins: duration_mins ? Number(duration_mins) : 120,

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/admin-auth";
 import { errorResponse, jsonResponse, optionsResponse } from "@/lib/cors";
 
 export async function OPTIONS() {
@@ -60,6 +61,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const body = await request.json();
     const { movie_id, studio_name, start_time, total_seats } = body ?? {};
@@ -83,7 +87,11 @@ export async function POST(request: Request) {
       return errorResponse("Invalid start_time ISO timestamp.", 400);
     }
 
-    const seatsCount = total_seats ? Number(total_seats) : 60;
+    const seatsCount = total_seats == null ? 60 : Number(total_seats);
+    if (!Number.isInteger(seatsCount) || seatsCount < 1 || seatsCount > 1000) {
+      return errorResponse("total_seats must be an integer from 1 to 1000.", 400);
+    }
+
     const showtime = await prisma.showtime.create({
       data: {
         movie_id: String(movie_id),

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/admin-auth";
 import { errorResponse, jsonResponse, optionsResponse } from "@/lib/cors";
 
 type RouteContext = {
@@ -33,9 +34,33 @@ export async function GET(_request: Request, context: RouteContext) {
 }
 
 export async function PUT(request: Request, context: RouteContext) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const { id } = await context.params;
     const body = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return errorResponse("A movie update object is required.", 400);
+    }
+    if (body.title !== undefined && (typeof body.title !== "string" || !body.title.trim())) {
+      return errorResponse("title cannot be empty.", 400);
+    }
+    if (body.duration_mins !== undefined) {
+      const duration = Number(body.duration_mins);
+      if (!Number.isInteger(duration) || duration < 1 || duration > 600) {
+        return errorResponse("duration_mins must be an integer from 1 to 600.", 400);
+      }
+    }
+    if (body.ticket_price !== undefined) {
+      const price = Number(body.ticket_price);
+      if (!Number.isFinite(price) || price < 0) {
+        return errorResponse("ticket_price must be a non-negative number.", 400);
+      }
+    }
+    if (body.is_now_showing !== undefined && typeof body.is_now_showing !== "boolean") {
+      return errorResponse("is_now_showing must be a boolean.", 400);
+    }
 
     const existing = await prisma.movie.findUnique({ where: { id } });
     if (!existing) {
@@ -76,7 +101,10 @@ export async function PUT(request: Request, context: RouteContext) {
   }
 }
 
-export async function DELETE(_request: Request, context: RouteContext) {
+export async function DELETE(request: Request, context: RouteContext) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const { id } = await context.params;
 

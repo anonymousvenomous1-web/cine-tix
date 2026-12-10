@@ -11,8 +11,18 @@ export interface AuthTokenPayload {
 }
 
 function getJwtSecret(): Uint8Array {
-  const secret =
-    process.env.JWT_SECRET || "cinetix-dev-secret-key-2026-change-in-prod";
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("JWT_SECRET must be configured in production.");
+    }
+    return new TextEncoder().encode("cinetix-dev-secret-key-2026-change-in-prod");
+  }
+
+  if (process.env.NODE_ENV === "production" && secret.length < 32) {
+    throw new Error("JWT_SECRET must be at least 32 characters in production.");
+  }
+
   return new TextEncoder().encode(secret);
 }
 

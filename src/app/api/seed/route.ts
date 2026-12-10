@@ -25,9 +25,9 @@ async function handleSeed() {
 }
 
 export async function POST() {
-  return handleSeed();
-}
+  if (process.env.NODE_ENV === "production") {
+    return errorResponse("Database seeding is disabled in production.", 403);
+  }
 
-export async function GET() {
   return handleSeed();
 }

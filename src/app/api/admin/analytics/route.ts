@@ -1,11 +1,15 @@
 import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/admin-auth";
 import { errorResponse, jsonResponse, optionsResponse } from "@/lib/cors";
 
 export async function OPTIONS() {
   return optionsResponse();
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const denied = await requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const activeBookings = await prisma.booking.findMany({
       where: {

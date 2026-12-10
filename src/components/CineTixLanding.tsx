@@ -11,7 +11,6 @@ import {
   Download,
   Film,
   Layers,
-  Loader2,
   Monitor,
   Play,
   QrCode,
@@ -47,8 +46,6 @@ export function CineTixLanding({
   const [featuredIndex, setFeaturedIndex] = useState(0);
   const [activeMovieForSeats, setActiveMovieForSeats] =
     useState<MovieDTO | null>(null);
-  const [seeding, setSeeding] = useState(false);
-  const [seedMessage, setSeedMessage] = useState<string | null>(null);
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
   const [downloadModal, setDownloadModal] = useState<
     "android" | "windows" | null
@@ -68,29 +65,6 @@ export function CineTixLanding({
       }
     } catch {
       // ignore transient refresh errors
-    }
-  };
-
-  const handleSeedDatabase = async () => {
-    setSeeding(true);
-    setSeedMessage(null);
-    try {
-      const res = await fetch("/api/seed", { method: "POST" });
-      const data = await res.json();
-      if (!res.ok) {
-        setSeedMessage(
-          data.details
-            ? `${data.error} (${data.details})`
-            : data.error || "Failed to seed database."
-        );
-      } else {
-        setSeedMessage(data.message || "Database seeded successfully.");
-        await refreshMovies();
-      }
-    } catch {
-      setSeedMessage("Could not reach /api/seed.");
-    } finally {
-      setSeeding(false);
     }
   };
 
@@ -174,14 +148,14 @@ export function CineTixLanding({
                 Get Android App (APK)
               </a>
 
-              <button
-                type="button"
-                onClick={() => setDownloadModal("windows")}
+              <a
+                href="/Cinetix.zip"
+                download="Cinetix.zip"
                 className="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#14141A]/90 px-6 py-3.5 text-sm font-bold text-white hover:border-white/35 hover:bg-[#1C1C24] transition-all"
               >
                 <Monitor className="h-4 w-4 text-[#E50914]" />
-                Download Windows POS (.exe / .zip)
-              </button>
+                Download Windows APP FOR ADMIN(.zip)
+              </a>
 
               {featured && (
                 <button
@@ -245,36 +219,20 @@ export function CineTixLanding({
           </button>
         </div>
 
-        {/* Empty / Unseeded DB Banner */}
+        {/* Empty catalog guidance */}
         {movies.length === 0 ? (
           <div className="rounded-2xl border border-white/10 bg-[#14141A] p-8 sm:p-12 text-center space-y-4">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#E50914]/15 text-[#E50914]">
               <Database className="h-6 w-6" />
             </div>
             <h3 className="text-xl font-bold text-white">
-              {dbConnected
-                ? "No Movies Seeded Yet"
-                : "Connect PostgreSQL & Initialize Seed Data"}
+              {dbConnected ? "No Movies Available" : "Catalog Unavailable"}
             </h3>
             <p className="mx-auto max-w-lg text-sm text-[#A3A3A3]">
               {dbConnected
-                ? "Your PostgreSQL database is connected. Click below to initialize default Admin/Cashier accounts, 5 sample movies, showtimes, and 7-day analytics."
-                : "Configure DATABASE_URL in .env, run npx prisma db push, and click Seed Database to populate live movies and showtimes."}
+                ? "The catalog is connected but has no movies yet. An administrator can add movies and showtimes from the Cine-Tix desktop app."
+                : "The movie catalog could not be loaded. Please try again later or contact the cinema team."}
             </p>
-            <div className="pt-2">
-              <button
-                type="button"
-                disabled={seeding}
-                onClick={handleSeedDatabase}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#E50914] px-6 py-3 text-sm font-bold text-white shadow-[0_0_24px_rgba(229,9,20,0.4)] hover:bg-[#f6121d] disabled:opacity-50 transition-all"
-              >
-                {seeding && <Loader2 className="h-4 w-4 animate-spin" />}
-                Initialize & Seed Database
-              </button>
-            </div>
-            {seedMessage && (
-              <p className="text-xs text-[#A3A3A3] pt-2">{seedMessage}</p>
-            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -450,14 +408,14 @@ export function CineTixLanding({
               </ul>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setDownloadModal("windows")}
+            <a
+              href="/Cinetix.zip"
+              download="Cinetix.zip"
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#0B0B0F] px-4 py-3 text-sm font-bold text-white hover:border-[#E50914] hover:bg-[#1C1C24] transition-all"
             >
               <Download className="h-4 w-4 text-[#E50914]" />
-              Download Windows POS (.exe / .zip)
-            </button>
+              Download Windows APP FOR ADMIN (.zip)
+            </a>
           </div>
 
           {/* Card 3: Web Cloud + REST API */}
@@ -636,13 +594,12 @@ export function CineTixLanding({
                 </a>
               ) : (
                 <a
-                  href="https://github.com"
-                  target="_blank"
-                  rel="noreferrer"
+                  href="/Cinetix.zip"
+                  download="Cinetix.zip"
                   className="inline-flex items-center gap-2 rounded-xl bg-[#E50914] px-4 py-2 text-xs font-bold text-white hover:bg-[#f6121d]"
                 >
-                  <ExternalLinkIcon />
-                  Open Release Page
+                  <Download className="h-3.5 w-3.5" />
+                  Download Cinetix.zip
                 </a>
               )}
             </div>

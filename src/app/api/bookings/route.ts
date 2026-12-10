@@ -113,8 +113,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { user_id, showtime_id, seats, total_amount, payment_method, source } =
-      body ?? {};
+    const { user_id, showtime_id, seats, payment_method, source } = body ?? {};
 
     if (!showtime_id || !Array.isArray(seats) || seats.length === 0) {
       return errorResponse(
@@ -193,10 +192,7 @@ export async function POST(request: Request) {
         }
 
         const unitPrice = Number(showtime.movie.ticket_price ?? 50000);
-        const computedTotal =
-          total_amount != null
-            ? Number(total_amount)
-            : Number((unitPrice * normalizedSeats.length).toFixed(2));
+        const computedTotal = Number((unitPrice * normalizedSeats.length).toFixed(2));
 
         // Lock seats in occupied_seats table
         await tx.occupied_seats.createMany({
