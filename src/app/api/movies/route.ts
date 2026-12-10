@@ -1,0 +1,130 @@
+import { prisma } from "@/lib/prisma";
+import { errorResponse, jsonResponse, optionsResponse } from "@/lib/cors";
+
+export async function OPTIONS() {
+  return optionsResponse();
+}
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const nowShowingParam = searchParams.get("nowShowing");
+
+    const where =
+      nowShowingParam === "true"
+        ? { is_now_showing: true }
+        : nowShowingParam === "false"
+          ? { is_now_showing: false }
+          : undefined;
+
+    const movies = await prisma.movie.findMany({
+      where,
+      orderBy: [{ is_now_showing: "desc" }, { created_at: "desc" }],
+      include: {
+        showtimes: {
+          orderBy: { start_time: "asc" },
+          include: {
+            bookings: {
+              where: { payment_status: "PAID" },
+              select: { seats: true },
+            },
+          },
+        },
+      },
+    });
+
+    const formatted = movies.map((movie) => {
+      const showtimes = movie.showtimes.map((st) => {
+        const occupiedCount = st.bookings.reduce(
+          (acc, b) => acc + b.seats.length,
+          0
+        );
+        return {
+          id: st.id,
+          movie_id: st.movie_id,
+          studio_name: st.studio_name,
+          start_time: st.start_time,
+          total_seats: st.total_seats,
+          occupied_seats_count: occupiedCount,
+          available_seats: Math.max(0, st.total_seats - occupiedCount),
+        };
+      });
+
+      const totalCapacity = showtimes.reduce((a, s) => a + s.total_seats, 0);
+      const totalAvailable = showtimes.reduce(
+        (a, s) => a + s.available_seats,
+        0
+      );
+
+      return {
+        id: movie.id,
+        title: movie.title,
+        synopsis: movie.synopsis,
+        genre: movie.genre,
+        duration_mins: movie.duration_mins,
+        rating: movie.rating,
+        poster_url: movie.poster_url,
+        banner_url: movie.banner_url,
+        ticket_price: movie.ticket_price,
+        is_now_showing: movie.is_now_showing,
+        created_at: movie.created_at,
+        available_seats: totalAvailable,
+        total_seats: totalCapacity,
+        showtimes,
+      };
+    });
+
+    return jsonResponse({ movies: formatted });
+  } catch (error) {
+    console.error("GET /api/movies error:", error);
+    return errorResponse("Failed to fetch movies.", 500);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const {
+      title,
+      synopsis,
+      genre,
+      duration_mins,
+      rating,
+      poster_url,
+      banner_url,
+      ticket_price,
+      is_now_showing,
+    } = body ?? {};
+
+    if (!title || !synopsis || !genre || !duration_mins || ticket_price == null) {
+      return errorResponse(
+        "Missing required fields: title, synopsis, genre, duration_mins, ticket_price.",
+        400
+      );
+    }
+
+    const movie = await prisma.movie.create({
+      data: {
+        title: String(title).trim(),
+        synopsis: String(synopsis).trim(),
+        genre: String(genre).trim(),
+        duration_mins: Number(duration_mins),
+        rating: rating ? String(rating).trim() : "PG-13",
+        poster_url: poster_url
+          ? String(poster_url).trim()
+          : "/posters/dune-orbital.svg",
+        banner_url: banner_url
+          ? String(banner_url).trim()
+          : "/banners/dune-orbital-banner.svg",
+        ticket_price: Number(ticket_price),
+        is_now_showing:
+          typeof is_now_showing === "boolean" ? is_now_showing : true,
+      },
+    });
+
+    return jsonResponse({ movie }, 201);
+  } catch (error) {
+    console.error("POST /api/movies error:", error);
+    return errorResponse("Failed to create movie.", 500);
+  }
+}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="600" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E0E08"/>
+      <stop offset="50%" stop-color="#0B0B0F"/>
+      <stop offset="100%" stop-color="#14080A"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.36" r="0.38">
+      <stop offset="0%" stop-color="#FF6B2B" stop-opacity="0.95"/>
+      <stop offset="45%" stop-color="#E50914" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0B0B0F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <rect width="600" height="900" fill="url(#sun)"/>
+  <circle cx="300" cy="320" r="145" stroke="#FF8A4C" stroke-opacity="0.35" stroke-width="1.5"/>
+  <circle cx="300" cy="320" r="205" stroke="#E50914" stroke-opacity="0.2" stroke-width="1" stroke-dasharray="6 8"/>
+  <path d="M0 640 Q180 560 360 620 T600 590 L600 900 L0 900 Z" fill="#0B0B0F" fill-opacity="0.88"/>
+  <path d="M0 700 Q220 630 420 685 T600 660 L600 900 L0 900 Z" fill="#14141A"/>
+  <rect x="296" y="130" width="8" height="240" rx="4" fill="#FFE2C4" fill-opacity="0.9"/>
+  <text x="48" y="84" fill="#A3A3A3" font-family="system-ui, sans-serif" font-size="16" font-weight="700" letter-spacing="6">IMAX LASER EDITION</text>
+  <text x="48" y="760" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="58" font-weight="800" letter-spacing="-1">DUNE:</text>
+  <text x="48" y="820" fill="#E50914" font-family="system-ui, sans-serif" font-size="58" font-weight="800" letter-spacing="2">ORBITAL</text>
+  <text x="48" y="858" fill="#A3A3A3" font-family="system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="4">SCI-FI • 158 MIN • PG-13</text>
+</svg>

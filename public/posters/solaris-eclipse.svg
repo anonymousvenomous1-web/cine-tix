@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="600" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1320"/>
+      <stop offset="60%" stop-color="#0B0B0F"/>
+      <stop offset="100%" stop-color="#1C0A12"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <circle cx="300" cy="360" r="140" fill="#E50914" fill-opacity="0.85"/>
+  <circle cx="322" cy="348" r="134" fill="#0B0B0F"/>
+  <circle cx="300" cy="360" r="175" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="1"/>
+  <text x="48" y="84" fill="#A3A3A3" font-family="system-ui, sans-serif" font-size="16" font-weight="700" letter-spacing="6">COMING SOON</text>
+  <text x="48" y="758" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="52" font-weight="800">SOLARIS</text>
+  <text x="48" y="814" fill="#E50914" font-family="system-ui, sans-serif" font-size="48" font-weight="800" letter-spacing="3">ECLIPSE</text>
+  <text x="48" y="858" fill="#A3A3A3" font-family="system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="4">SCI-FI • 142 MIN • PG-13</text>
+</svg>

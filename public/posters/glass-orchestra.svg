@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="600" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141422"/>
+      <stop offset="55%" stop-color="#0B0B0F"/>
+      <stop offset="100%" stop-color="#191114"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.4">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.35"/>
+      <stop offset="60%" stop-color="#E50914" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#0B0B0F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <rect width="600" height="900" fill="url(#glow)"/>
+  <g stroke="#FFFFFF" stroke-opacity="0.25" stroke-width="1.5">
+    <line x1="240" y1="120" x2="240" y2="620"/>
+    <line x1="270" y1="120" x2="270" y2="620"/>
+    <line x1="300" y1="120" x2="300" y2="620"/>
+    <line x1="330" y1="120" x2="330" y2="620"/>
+    <line x1="360" y1="120" x2="360" y2="620"/>
+  </g>
+  <polygon points="300,190 420,380 300,560 180,380" stroke="#FBBF24" stroke-opacity="0.6" stroke-width="2" fill="#FFFFFF" fill-opacity="0.03"/>
+  <text x="48" y="84" fill="#A3A3A3" font-family="system-ui, sans-serif" font-size="16" font-weight="700" letter-spacing="6">PREMIERE SELECTION</text>
+  <text x="48" y="756" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="44" font-weight="800">THE GLASS</text>
+  <text x="48" y="810" fill="#FBBF24" font-family="system-ui, sans-serif" font-size="44" font-weight="800" letter-spacing="2">ORCHESTRA</text>
+  <text x="48" y="858" fill="#A3A3A3" font-family="system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="4">MYSTERY • 118 MIN • PG</text>
+</svg>

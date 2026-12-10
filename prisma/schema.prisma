@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  ADMIN
+  CASHIER
+  CUSTOMER
+}
+
+model User {
+  id               String    @id @default(cuid())
+  name             String
+  email            String    @unique
+  password_hash    String
+  role             Role      @default(CUSTOMER)
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
+  customerBookings Booking[] @relation("CustomerBookings")
+  cashierBookings  Booking[] @relation("CashierBookings")
+
+  @@map("users")
+}
+
+model Movie {
+  id             String     @id @default(cuid())
+  title          String
+  synopsis       String
+  genre          String
+  duration_mins  Int
+  rating         String     @default("PG-13")
+  poster_url     String
+  banner_url     String
+  ticket_price   Float
+  is_now_showing Boolean    @default(true)
+  created_at     DateTime   @default(now())
+  updated_at     DateTime   @updatedAt
+  showtimes      Showtime[]
+
+  @@map("movies")
+}
+
+model Showtime {
+  id          String    @id @default(cuid())
+  movie_id    String
+  movie       Movie     @relation(fields: [movie_id], references: [id], onDelete: Cascade)
+  studio_name String
+  start_time  DateTime
+  total_seats Int       @default(60)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  bookings    Booking[]
+
+  @@index([movie_id])
+  @@index([start_time])
+  @@map("showtimes")
+}
+
+model Booking {
+  id             String   @id @default(cuid())
+  booking_code   String   @unique
+  user_id        String?
+  user           User?    @relation("CustomerBookings", fields: [user_id], references: [id], onDelete: SetNull)
+  cashier_id     String?
+  cashier        User?    @relation("CashierBookings", fields: [cashier_id], references: [id], onDelete: SetNull)
+  showtime_id    String
+  showtime       Showtime @relation(fields: [showtime_id], references: [id], onDelete: Cascade)
+  seats          String[]
+  total_amount   Float
+  payment_method String
+  payment_status String   @default("PAID")
+  source         String   @default("WEB")
+  qr_code        String
+  created_at     DateTime @default(now())
+
+  @@index([showtime_id, payment_status])
+  @@index([user_id])
+  @@index([created_at])
+  @@map("bookings")
+}

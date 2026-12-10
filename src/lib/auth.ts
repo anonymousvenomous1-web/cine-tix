@@ -1,0 +1,73 @@
+import bcrypt from "bcryptjs";
+import { SignJWT, jwtVerify } from "jose";
+import type { Role } from "@prisma/client";
+
+export interface AuthTokenPayload {
+  sub: string;
+  email: string;
+  name: string;
+  role: Role;
+}
+
+function getJwtSecret(): Uint8Array {
+  const secret =
+    process.env.JWT_SECRET || "cinetix-dev-secret-key-2026-change-in-prod";
+  return new TextEncoder().encode(secret);
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  return bcrypt.hash(password, 10);
+}
+
+export async function verifyPassword(
+  password: string,
+  hash: string
+): Promise<boolean> {
+  return bcrypt.compare(password, hash);
+}
+
+export async function signToken(payload: AuthTokenPayload): Promise<string> {
+  return new SignJWT({
+    email: payload.email,
+    name: payload.name,
+    role: payload.role,
+  })
+    .setProtectedHeader({ alg: "HS256" })
+    .setSubject(payload.sub)
+    .setIssuedAt()
+    .setExpirationTime("7d")
+    .sign(getJwtSecret());
+}
+
+export async function verifyToken(
+  token: string
+): Promise<AuthTokenPayload | null> {
+  try {
+    const { payload } = await jwtVerify(token, getJwtSecret());
+    if (!payload.sub || !payload.email || !payload.role) {
+      return null;
+    }
+    return {
+      sub: String(payload.sub),
+      email: String(payload.email),
+      name: String(payload.name ?? ""),
+      role: payload.role as Role,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function getAuthUser(
+  request: Request
+): Promise<AuthTokenPayload | null> {
+  const authHeader = request.headers.get("authorization");
+  if (!authHeader?.startsWith("Bearer ")) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    return null;
+  }
+  return verifyToken(token);
+}

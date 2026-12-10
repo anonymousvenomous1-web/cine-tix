@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 900" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="600" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0A1224"/>
+      <stop offset="55%" stop-color="#0B0B0F"/>
+      <stop offset="100%" stop-color="#1E0711"/>
+    </linearGradient>
+    <radialGradient id="neon" cx="0.65" cy="0.35" r="0.45">
+      <stop offset="0%" stop-color="#E50914" stop-opacity="0.55"/>
+      <stop offset="55%" stop-color="#3B82F6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0B0B0F" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="600" height="900" fill="url(#bg)"/>
+  <rect width="600" height="900" fill="url(#neon)"/>
+  <g stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1">
+    <line x1="120" y1="0" x2="120" y2="900"/>
+    <line x1="240" y1="0" x2="240" y2="900"/>
+    <line x1="360" y1="0" x2="360" y2="900"/>
+    <line x1="480" y1="0" x2="480" y2="900"/>
+  </g>
+  <rect x="170" y="180" width="260" height="360" rx="4" stroke="#E50914" stroke-opacity="0.7" stroke-width="2"/>
+  <rect x="200" y="210" width="200" height="300" rx="2" fill="#0B0B0F" fill-opacity="0.7" stroke="#60A5FA" stroke-opacity="0.4"/>
+  <line x1="230" y1="360" x2="370" y2="360" stroke="#E50914" stroke-width="3"/>
+  <line x1="250" y1="382" x2="350" y2="382" stroke="#FFFFFF" stroke-opacity="0.6" stroke-width="2"/>
+  <text x="48" y="84" fill="#A3A3A3" font-family="system-ui, sans-serif" font-size="16" font-weight="700" letter-spacing="6">SHIBUYA • 02:14 AM</text>
+  <text x="48" y="758" fill="#FFFFFF" font-family="system-ui, sans-serif" font-size="50" font-weight="800" letter-spacing="-1">NOCTURNE</text>
+  <text x="48" y="814" fill="#E50914" font-family="system-ui, sans-serif" font-size="42" font-weight="800" letter-spacing="3">IN TOKYO</text>
+  <text x="48" y="858" fill="#A3A3A3" font-family="system-ui, sans-serif" font-size="14" font-weight="600" letter-spacing="4">NEO-NOIR • 124 MIN • R</text>
+</svg>
