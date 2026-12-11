@@ -154,7 +154,7 @@ export function CineTixLanding({
                 className="inline-flex items-center gap-2.5 rounded-xl border border-white/15 bg-[#14141A]/90 px-6 py-3.5 text-sm font-bold text-white hover:border-white/35 hover:bg-[#1C1C24] transition-all"
               >
                 <Monitor className="h-4 w-4 text-[#E50914]" />
-                Download Windows APP FOR ADMIN(.zip)
+                Get App for ADMIN (.zip)
               </a>
 
               {featured && (
